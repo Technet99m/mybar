@@ -15,11 +15,10 @@ Item {
     width:          content.implicitWidth + 24
     implicitHeight: parent.height
 
-    // ── State ────────────────────────────────────────────────────────────────
-    property string _type:   "disconnected"  // "wifi" | "ethernet" | "disconnected"
-    property string _ssid:   ""
-    property int    _signal: 0
-    property string _iface:  ""
+    readonly property string _type:   SystemStatus.network.value.type ?? "disconnected"
+    readonly property string _ssid:   SystemStatus.network.value.ssid ?? ""
+    readonly property int    _signal: SystemStatus.network.value.signal ?? 0
+    readonly property string _iface:  SystemStatus.network.value.iface ?? ""
 
     // ── Derived ──────────────────────────────────────────────────────────────
     readonly property color _netColor:
@@ -30,35 +29,6 @@ Item {
         if (_type === "ethernet")     return _iface
         return "—"
     }
-
-    // ── Polling (3 s) ────────────────────────────────────────────────────────
-    Process {
-        id: proc
-        property string _buf: ""
-        command: ["bash", Qt.resolvedUrl("../scripts/network-status.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) { proc._buf += data }
-        }
-        onRunningChanged: {
-            if (running) return
-            if (_buf === "") return
-            try {
-                const j      = JSON.parse(_buf.trim())
-                root._type   = j.type   ?? "disconnected"
-                root._ssid   = j.ssid   ?? ""
-                root._signal = j.signal ?? 0
-                root._iface  = j.iface  ?? ""
-            } catch(e) {}
-            _buf = ""
-        }
-    }
-
-    Timer {
-        interval: 3000; running: true; repeat: true
-        onTriggered: if (!proc.running) proc.running = true
-    }
-
-    Component.onCompleted: proc.running = true
 
     // ── Background pill ───────────────────────────────────────────────────
     Rectangle {
@@ -111,6 +81,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text:           root._label
+                    textFormat:     Text.PlainText
                     font.family:    "Fira Sans"
                     font.pixelSize: 13
                     font.weight:    Font.DemiBold

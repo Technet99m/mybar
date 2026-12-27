@@ -14,13 +14,12 @@ Item {
     implicitWidth:  content.implicitWidth + 24
     implicitHeight: parent.height
 
-    // ── State ────────────────────────────────────────────────────────────────
-    property int    _volume:   50
-    property bool   _muted:    false
-    property bool   _micMuted: false
-    property bool   _headset:  false   // true when default sink is bluez
-    property string _btStatus: "off"   // "off" | "on" | "connected"
-    property bool   _btActive: false   // true when bluez is default sink
+    readonly property int    _volume:   SystemStatus.sound.value.volume ?? 50
+    readonly property bool   _muted:    SystemStatus.sound.value.muted ?? false
+    readonly property bool   _micMuted: SystemStatus.sound.value.mic_muted ?? false
+    readonly property bool   _headset:  SystemStatus.sound.value.headset ?? false
+    readonly property string _btStatus: SystemStatus.bluetooth.value.status ?? "off"
+    readonly property bool   _btActive: SystemStatus.bluetooth.value.active ?? false
 
     // ── Derived ──────────────────────────────────────────────────────────────
     readonly property color _volColor:
@@ -37,73 +36,16 @@ Item {
         return                                0.20  // off — very dim
     }
 
-    // ── Sound polling (1 s) ───────────────────────────────────────────────
-    Process {
-        id: soundProc
-        property string _buf: ""
-        command: ["bash", Qt.resolvedUrl("../scripts/sound-status.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) { soundProc._buf += data }
-        }
-        onRunningChanged: {
-            if (running) return
-            if (_buf === "") return
-            try {
-                const j        = JSON.parse(_buf.trim())
-                root._volume   = j.volume    ?? 50
-                root._muted    = j.muted     ?? false
-                root._micMuted = j.mic_muted ?? false
-                root._headset  = j.headset   ?? false
-            } catch(e) {}
-            _buf = ""
-        }
-    }
-
-    Timer {
-        interval: 500; running: true; repeat: true
-        onTriggered: if (!soundProc.running) soundProc.running = true
-    }
-
-    // ── Bluetooth polling (5 s) ───────────────────────────────────────────
-    Process {
-        id: btProc
-        property string _buf: ""
-        command: ["bash", Qt.resolvedUrl("../scripts/bluetooth-status.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) { btProc._buf += data }
-        }
-        onRunningChanged: {
-            if (running) return
-            if (_buf === "") return
-            try {
-                const j        = JSON.parse(_buf.trim())
-                root._btStatus = j.status ?? "off"
-                root._btActive = j.active ?? false
-            } catch(e) {}
-            _buf = ""
-        }
-    }
-
-    Timer {
-        interval: 2000; running: true; repeat: true
-        onTriggered: if (!btProc.running) btProc.running = true
-    }
-
-    Component.onCompleted: {
-        soundProc.running = true
-        btProc.running    = true
-    }
-
     // ── Volume scroll processes ───────────────────────────────────────────
     Process {
         id: volUpProc
         command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"]
-        onRunningChanged: if (!running) soundProc.running = true
+        onRunningChanged: if (!running) SystemStatus.sound.refresh()
     }
     Process {
         id: volDownProc
         command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]
-        onRunningChanged: if (!running) soundProc.running = true
+        onRunningChanged: if (!running) SystemStatus.sound.refresh()
     }
 
     // ── Background pill ───────────────────────────────────────────────────

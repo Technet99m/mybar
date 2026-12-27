@@ -15,8 +15,7 @@ if [ "$bt_sinks" -gt 0 ]; then
 fi
 
 # No bluez sinks — check if the adapter is powered via rfkill
-bt_unblocked=$(rfkill list bluetooth 2>/dev/null | grep -c "Soft blocked: no" || echo 0)
-if [ "$bt_unblocked" -gt 0 ]; then
+if LC_ALL=C rfkill list bluetooth 2>/dev/null | grep -q "Soft blocked: no"; then
     echo '{"status":"on","active":false}'
 else
     echo '{"status":"off","active":false}'

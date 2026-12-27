@@ -9,12 +9,7 @@ Item {
     implicitWidth:  label.implicitWidth + 24
     implicitHeight: parent.height
 
-    property string _now: Qt.formatDateTime(new Date(), "ddd dd MMM  HH:mm")
-
-    Timer {
-        interval: 1000; running: true; repeat: true
-        onTriggered: root._now = Qt.formatDateTime(new Date(), "ddd dd MMM  HH:mm")
-    }
+    readonly property string _now: Qt.formatDateTime(SystemStatus.clock.date, "ddd dd MMM  HH:mm")
 
     // ── Pill ─────────────────────────────────────────────────────────────────
     Rectangle {

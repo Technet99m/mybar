@@ -16,9 +16,10 @@ Item {
 
     // Find the Hyprland monitor that corresponds to this screen
     readonly property var hyprMonitor: {
+        if (!screen) return null
         const mons = Hyprland.monitors.values
         for (let i = 0; i < mons.length; i++) {
-            if (mons[i].name === screen.name)
+            if (mons[i]?.name === screen.name)
                 return mons[i]
         }
         return null

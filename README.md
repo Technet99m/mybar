@@ -11,7 +11,7 @@ A minimal but opinionated Wayland status bar built with [Quickshell](https://qui
 - **Updates** — pending package count (Arch via `checkupdates` + yay/paru AUR; Fedora via `dnf`)
 - **Sound** — volume, mic mute, bluetooth status; scroll to change volume
 - **Network** — WiFi (SSID + signal) or Ethernet, expands on hover
-- **Battery** — capacity + charge/discharge time estimate
+- **Battery** — capacity and time estimate, hidden when no battery is present
 - **Power** — left-click for wlogout, right-click to lock with hyprlock
 - **Live theming** — colors reload instantly when you switch themes with theme-switch
 
@@ -28,6 +28,8 @@ A minimal but opinionated Wayland status bar built with [Quickshell](https://qui
 | yay or paru | AUR update checking (optional) |
 | hyprlock | Lock screen (right-click power button) |
 | wlogout | Power menu (left-click power button) |
+| `jq`, `python3` | Network, update and power menu JSON, per-process memory tooltip |
+| kitty | Terminal for installing updates |
 | FiraCode Nerd Font Mono | Icon glyphs |
 | Fira Sans | Label text |
 
@@ -73,15 +75,23 @@ exec-once = bash ~/mybar/launch.sh
 
 ## Defaults and customization
 
+All monitors share the same system checks. Each bar handles its own scrolling and hover state.
+
 | Widget | Action | Default |
 |--------|--------|---------|
 | NetworkWidget | click | `~/.config/tc99m/quick-nm.sh` if present, otherwise `nm-connection-editor` |
 | SoundWidget (BT section) | click | `blueman-manager` |
-| UpdatesWidget | click | `kitty -- yay` |
+| UpdatesWidget | hover | Show up to 20 packages at a time. Scroll over the count or list, or drag the scrollbar to see the rest. |
+| UpdatesWidget | left-click | Open Kitty with yay, paru or `sudo pacman -Syu` on Arch, or `sudo dnf upgrade` on Fedora |
+| UpdatesWidget | right-click | Refresh the package list |
 | PowerWidget | left-click | `wlogout` (with margin calculated from monitor resolution) |
 | PowerWidget | right-click | `hyprlock` |
 
-Change any of these by editing the relevant `Process` command at the bottom of the corresponding widget file.
+The updates command lives in `scripts/check-updates.sh`. Other click actions live in their widget files.
+
+## Testing
+
+Run `bash tests/status.sh` to check network, audio, battery and update handling with mock devices and package managers. The tests use a fake terminal and do not install packages.
 
 ## File structure
 
@@ -94,6 +104,7 @@ mybar/
 ├── widgets/
 │   ├── qmldir             — QML module registry (add new widgets here)
 │   ├── Icons.qml          — Nerd Font codepoint constants
+│   ├── SystemStatus.qml   — Shared clock and system polling for all screens
 │   ├── TooltipContainer.qml
 │   ├── Workspaces.qml
 │   ├── Clock.qml
