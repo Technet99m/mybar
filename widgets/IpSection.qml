@@ -6,7 +6,7 @@ Column {
     id: root
     required property var    theme
     required property string title
-    required property var    entries   // [{ name, address }]
+    required property var    entries   // [{ name, address }], address in CIDR notation
     required property color  color
 
     spacing: 4

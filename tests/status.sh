@@ -36,15 +36,15 @@ DEVICES='' run network-status | jq -e '.type == "disconnected"'
 mock ip 'cat "$ADDRESSES"'
 export ADDRESSES="$tmp/addresses"
 cat > "$ADDRESSES" <<'JSON'
-[{"ifname":"lo","addr_info":[{"local":"127.0.0.1"}]},
- {"ifname":"end0","parentbus":"usb","addr_info":[{"local":"10.0.0.2"},{"local":"10.0.0.3"}]},
- {"ifname":"wlan0","parentbus":"pci","addr_info":[{"local":"192.168.0.2"}]},
+[{"ifname":"lo","addr_info":[{"local":"127.0.0.1","prefixlen":8}]},
+ {"ifname":"end0","parentbus":"usb","addr_info":[{"local":"10.0.0.2","prefixlen":24},{"local":"10.0.0.3","prefixlen":16}]},
+ {"ifname":"wlan0","parentbus":"pci","addr_info":[{"local":"192.168.0.2","prefixlen":24}]},
  {"ifname":"enp2s0","parentbus":"pci","addr_info":[]},
- {"ifname":"docker0","linkinfo":{"info_kind":"bridge"},"addr_info":[{"local":"172.17.0.1"}]},
- {"ifname":"office","linkinfo":{"info_kind":"wireguard"},"addr_info":[{"local":"10.5.0.2"}]}]
+ {"ifname":"docker0","linkinfo":{"info_kind":"bridge"},"addr_info":[{"local":"172.17.0.1","prefixlen":16}]},
+ {"ifname":"office","linkinfo":{"info_kind":"wireguard"},"addr_info":[{"local":"10.5.0.2","prefixlen":32}]}]
 JSON
-run localip | jq -e '[.physical[] | .name + " " + .address] == ["end0 10.0.0.2", "end0 10.0.0.3", "wlan0 192.168.0.2"]
-    and .wireguard == [{name: "office", address: "10.5.0.2"}]'
+run localip | jq -e '[.physical[] | .name + " " + .address] == ["end0 10.0.0.2/24", "end0 10.0.0.3/16", "wlan0 192.168.0.2/24"]
+    and .wireguard == [{name: "office", address: "10.5.0.2/32"}]'
 echo '[{"ifname":"lo","addr_info":[]}]' > "$ADDRESSES"
 run localip | jq -e '. == {physical: [], wireguard: []}'
 
