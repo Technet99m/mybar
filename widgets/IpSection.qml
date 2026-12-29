@@ -6,7 +6,7 @@ Column {
     id: root
     required property var    theme
     required property string title
-    required property var    entries   // [{ name, address }], address in CIDR notation
+    required property var    entries   // [{ name, address, routes }], in CIDR notation
     required property color  color
 
     spacing: 4
@@ -30,35 +30,53 @@ Column {
     Repeater {
         model: root.entries
 
-        Item {
+        Column {
             id: row
             required property var modelData
 
-            width:  root.width
-            height: 18
+            width: root.width
 
-            Text {
-                anchors {
-                    left: parent.left
-                    right: address.left; rightMargin: 12
-                    verticalCenter: parent.verticalCenter
+            Item {
+                width:  parent.width
+                height: 18
+
+                Text {
+                    anchors {
+                        left: parent.left
+                        right: address.left; rightMargin: 12
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text:           row.modelData.name
+                    textFormat:     Text.PlainText
+                    elide:          Text.ElideRight
+                    font.family:    "Fira Sans"
+                    font.pixelSize: 12
+                    color:          theme.a(theme.primary, 0.70)
                 }
-                text:           row.modelData.name
-                textFormat:     Text.PlainText
-                elide:          Text.ElideRight
-                font.family:    "Fira Sans"
-                font.pixelSize: 12
-                color:          theme.a(theme.primary, 0.70)
+
+                Text {
+                    id: address
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    text:           row.modelData.address
+                    font.family:    "Fira Sans"
+                    font.pixelSize: 12
+                    font.weight:    Font.DemiBold
+                    color:          root.color
+                }
             }
 
+            // Networks routed through the interface
             Text {
-                id: address
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                text:           row.modelData.address
-                font.family:    "Fira Sans"
-                font.pixelSize: 12
-                font.weight:    Font.DemiBold
-                color:          root.color
+                visible:             row.modelData.routes.length > 0
+                width:               parent.width
+                text:                "→ " + row.modelData.routes.join(", ")
+                horizontalAlignment: Text.AlignRight
+                wrapMode:            Text.WordWrap
+                maximumLineCount:    3
+                elide:               Text.ElideRight
+                font.family:         "Fira Sans"
+                font.pixelSize:      11
+                color:               theme.a(theme.primary, 0.45)
             }
         }
     }

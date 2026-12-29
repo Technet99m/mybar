@@ -33,18 +33,27 @@ run network-status | jq -e --arg ssid "$SSID" '.ssid == $ssid and .signal == 89 
 DEVICES='ethernet:connected:eth0' run network-status | jq -e '.iface == "eth0" and (.vpn | not)'
 DEVICES='' run network-status | jq -e '.type == "disconnected"'
 
-mock ip 'cat "$ADDRESSES"'
-export ADDRESSES="$tmp/addresses"
+mock ip 'case "$*" in *route*) cat "$ROUTES" ;; *) cat "$ADDRESSES" ;; esac'
+export ADDRESSES="$tmp/addresses" ROUTES="$tmp/routes"
 cat > "$ADDRESSES" <<'JSON'
 [{"ifname":"lo","addr_info":[{"local":"127.0.0.1","prefixlen":8}]},
  {"ifname":"end0","parentbus":"usb","addr_info":[{"local":"10.0.0.2","prefixlen":24},{"local":"10.0.0.3","prefixlen":16}]},
  {"ifname":"wlan0","parentbus":"pci","addr_info":[{"local":"192.168.0.2","prefixlen":24}]},
  {"ifname":"enp2s0","parentbus":"pci","addr_info":[]},
  {"ifname":"docker0","linkinfo":{"info_kind":"bridge"},"addr_info":[{"local":"172.17.0.1","prefixlen":16}]},
- {"ifname":"office","linkinfo":{"info_kind":"wireguard"},"addr_info":[{"local":"10.5.0.2","prefixlen":32}]}]
+ {"ifname":"office","linkinfo":{"info_kind":"wireguard"},"addr_info":[{"local":"10.5.0.2","prefixlen":32},{"local":"10.6.0.2","prefixlen":24}]}]
+JSON
+cat > "$ROUTES" <<'JSON'
+[{"dst":"default","dev":"wlan0"},
+ {"dst":"10.9.0.1","dev":"office"},
+ {"dst":"10.6.0.0/24","dev":"office"},
+ {"dst":"default","dev":"office","table":"51820"},
+ {"type":"local","dst":"10.5.0.2","dev":"office","table":"local"},
+ {"type":"broadcast","dst":"10.6.0.255","dev":"office","table":"local"}]
 JSON
 run localip | jq -e '[.physical[] | .name + " " + .address] == ["end0 10.0.0.2/24", "end0 10.0.0.3/16", "wlan0 192.168.0.2/24"]
-    and .wireguard == [{name: "office", address: "10.5.0.2/32"}]'
+    and .wireguard == [{name: "office", address: "10.5.0.2/32", routes: []},
+        {name: "office", address: "10.6.0.2/24", routes: ["0.0.0.0/0", "10.6.0.0/24", "10.9.0.1/32"]}]'
 echo '[{"ifname":"lo","addr_info":[]}]' > "$ADDRESSES"
 run localip | jq -e '. == {physical: [], wireguard: []}'
 
