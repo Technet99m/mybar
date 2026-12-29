@@ -100,13 +100,18 @@ fi
 # 2. Clone
 # -------------------------------------------------------
 mkdir -p "$RICE_DIR"
+RICE_DIR="$(cd "$RICE_DIR" && pwd)"   # links and config lines need an absolute path
 for repo in "${REPOS[@]}"; do
     # .git is a file in worktrees
     if [ -e "$RICE_DIR/$repo/.git" ]; then
         say "$repo already present in $RICE_DIR"
     else
         say "Cloning $repo"
-        git clone "$GIT_BASE/$repo.git" "$RICE_DIR/$repo"
+        # Moved into place when complete, so an interrupted clone is not taken for a checkout
+        partial="$RICE_DIR/.$repo.partial"
+        rm -rf "$partial"
+        git clone "$GIT_BASE/$repo.git" "$partial"
+        mv -T "$partial" "$RICE_DIR/$repo"
     fi
 done
 
@@ -131,7 +136,8 @@ done
 # Apply the saved theme (or the default one) — this also starts mybar
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     saved_theme=$(cat "$HOME/.config/tc99m/current-theme" 2>/dev/null || true)
-    if [ -f "$saved_theme" ] && pgrep -f "quickshell.*mybar" >/dev/null; then
+    if [ -f "$saved_theme" ] &&
+        quickshell list -j -p "$RICE_DIR/mybar" 2>/dev/null | jq -e 'length > 0' >/dev/null 2>&1; then
         say "Theme already applied and mybar running"
     else
         say "Applying theme and starting mybar"

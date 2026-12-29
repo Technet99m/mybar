@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
-trap 'rm -r "$tmp"' EXIT
+trap 'rm -rf "$tmp"' EXIT   # -f: git objects are read-only
 
 export LOG="$tmp/log" INSTALLED="$tmp/installed" BAR="$tmp/bar-running"
 mkdir -p "$tmp/bin" "$tmp/home/.config/hypr" "$tmp/remote"
@@ -15,7 +15,7 @@ install='shift 2; echo "install $*" >> "$LOG"; printf "%s\n" "$@" | sed "s/^pipe
 mock pacman "if [ \"\$1\" = -T ]; then grep -qxF -- \"\$2\" \"\$INSTALLED\"; else $install; fi"
 mock yay "$install"
 mock sudo 'exec "$@"'
-mock pgrep '[ -f "$BAR" ]'
+mock quickshell 'if [ -f "$BAR" ]; then echo "[{}]"; else echo "No running instances"; fi'
 
 remote() { # repo file content
     git init -q "$tmp/remote/$1.git"
@@ -37,14 +37,18 @@ git -C "$tmp/remote/theme-switch.git" -c user.name=test -c user.email=test@local
 
 cp bootstrap.sh "$tmp/bootstrap.sh"
 run() {
-    env HOME="$tmp/home" PATH="$tmp/bin:$PATH" RICE_GIT="$tmp/remote" RICE_DIR= \
+    env HOME="$tmp/home" PATH="$tmp/bin:$PATH" RICE_GIT="$tmp/remote" RICE_DIR= NO_DEPS= \
         HYPRLAND_INSTANCE_SIGNATURE=test bash "$tmp/bootstrap.sh" > "$tmp/out" 2>&1 ||
         { cat "$tmp/out"; exit 1; }
 }
 # Names, link targets, modification times and contents of everything in the home directory
 state() { (cd "$tmp/home"; find . -printf '%p %l %T@\n' | sort; find . -type f -exec sha256sum {} + | sort); }
 
+# Left by an interrupted clone
+mkdir -p "$tmp/home/dev/rice/.mybar.partial/.git"
+
 run
+[ ! -e "$tmp/home/dev/rice/.mybar.partial" ]
 for repo in mybar quick-nm quick-launch theme-switch; do
     [ -d "$tmp/home/dev/rice/$repo/.git" ]
 done
