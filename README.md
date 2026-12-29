@@ -38,7 +38,7 @@ A minimal but opinionated Wayland status bar built with [Quickshell](https://qui
 bash <(curl -fsSL https://raw.githubusercontent.com/Technet99m/mybar/master/bootstrap.sh)
 ```
 
-`bootstrap.sh` installs the missing dependencies (pacman, plus AUR ones via yay/paru if available), clones mybar, [quick-nm](https://github.com/technet99m/quick-nm), [quick-launch](https://github.com/technet99m/quick-launch) and [theme-switch](https://github.com/technet99m/theme-switch) side by side into `~/dev/rice` (override with `RICE_DIR`), links quick-nm into `~/.config/tc99m/`, applies a theme and prints the Hyprland lines to add if your config doesn't start the rice yet. It is safe to re-run; run `./bootstrap.sh` from an existing checkout to set up its siblings. Use `RICE_GIT=git@github.com:Technet99m` to clone over SSH and `NO_DEPS=1` to skip package installation.
+`bootstrap.sh` installs the missing dependencies (pacman, plus AUR ones via yay/paru if available), clones mybar, [quick-nm](https://github.com/technet99m/quick-nm), [quick-launch](https://github.com/technet99m/quick-launch) and [theme-switch](https://github.com/technet99m/theme-switch) side by side into `~/dev/rice` (override with `RICE_DIR`), links quick-nm into `~/.config/tc99m/`, applies a theme, starts mybar and the quick-launch systemd user service, and prints the Hyprland lines to add if your config doesn't start the rice yet. It is safe to re-run: it only does what is still missing, and leaves existing checkouts, a running bar and its theme alone. Run `./bootstrap.sh` from an existing checkout to set up its siblings. Use `RICE_GIT=git@github.com:Technet99m` to clone over SSH and `NO_DEPS=1` to skip package installation.
 
 ## Installation
 
@@ -101,6 +101,8 @@ The updates command lives in `scripts/check-updates.sh`. Other click actions liv
 ## Testing
 
 Run `bash tests/status.sh` to check network, audio, battery and update handling with mock devices and package managers. The tests use a fake terminal and do not install packages.
+
+Run `bash tests/bootstrap.sh` to check that `bootstrap.sh` sets up an empty home directory and that a second run changes nothing. It uses local repositories and fake package managers.
 
 ## File structure
 
