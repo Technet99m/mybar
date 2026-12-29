@@ -104,6 +104,10 @@ RICE_DIR="$(cd "$RICE_DIR" && pwd)"   # links and config lines need an absolute 
 for repo in "${REPOS[@]}"; do
     # .git is a file in worktrees
     if [ -e "$RICE_DIR/$repo/.git" ]; then
+        if ! git -C "$RICE_DIR/$repo" rev-parse -q --verify HEAD >/dev/null; then
+            warn "$RICE_DIR/$repo is an incomplete clone. Move it away and run this again."
+            exit 1
+        fi
         say "$repo already present in $RICE_DIR"
     else
         say "Cloning $repo"
@@ -144,7 +148,8 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
         "$RICE_DIR/theme-switch/apply.sh"
     fi
     say "Making sure the quick-launch service is running"
-    "$RICE_DIR/quick-launch/launch.sh" start || warn "quick-launch did not start"
+    # Apps opened from quick-launch inherit its environment, but these are only for this run
+    env -u NO_DEPS -u RICE_DIR -u RICE_GIT "$RICE_DIR/quick-launch/launch.sh" start || warn "quick-launch did not start"
 else
     say "Not inside Hyprland — the theme will be applied on next login"
 fi
