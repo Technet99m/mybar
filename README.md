@@ -6,11 +6,11 @@ A minimal but opinionated Wayland status bar built with [Quickshell](https://qui
 
 - **Workspaces** — 10 persistent Hyprland workspace buttons per screen
 - **Clock** — current time and date
-- **IP widget** — primary IP address with LAN / WireGuard / WLAN breakdown on hover
 - **Memory** — used / total RAM with tooltip
 - **Updates** — pending package count (Arch via `checkupdates` + yay/paru AUR; Fedora via `dnf`)
 - **Sound** — volume, mic mute, bluetooth status; scroll to change volume
 - **Network** — WiFi (SSID + signal) or Ethernet, expands on hover
+- **IP addresses** — accent color while WireGuard is active; hover lists the addresses of physical interfaces, then of WireGuard ones
 - **Battery** — capacity and time estimate, hidden when no battery is present
 - **Power** — left-click for wlogout, right-click to lock with hyprlock
 - **Live theming** — colors reload instantly when you switch themes with theme-switch
@@ -119,7 +119,7 @@ mybar/
 │   ├── TooltipContainer.qml
 │   ├── Workspaces.qml
 │   ├── Clock.qml
-│   ├── IpWidget.qml / IpEntry.qml
+│   ├── IpWidget.qml / IpSection.qml
 │   ├── MemoryWidget.qml
 │   ├── UpdatesWidget.qml
 │   ├── SoundWidget.qml

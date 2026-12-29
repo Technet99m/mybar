@@ -33,6 +33,21 @@ run network-status | jq -e --arg ssid "$SSID" '.ssid == $ssid and .signal == 89 
 DEVICES='ethernet:connected:eth0' run network-status | jq -e '.iface == "eth0" and (.vpn | not)'
 DEVICES='' run network-status | jq -e '.type == "disconnected"'
 
+mock ip 'cat "$ADDRESSES"'
+export ADDRESSES="$tmp/addresses"
+cat > "$ADDRESSES" <<'JSON'
+[{"ifname":"lo","addr_info":[{"local":"127.0.0.1"}]},
+ {"ifname":"end0","parentbus":"usb","addr_info":[{"local":"10.0.0.2"},{"local":"10.0.0.3"}]},
+ {"ifname":"wlan0","parentbus":"pci","addr_info":[{"local":"192.168.0.2"}]},
+ {"ifname":"enp2s0","parentbus":"pci","addr_info":[]},
+ {"ifname":"docker0","linkinfo":{"info_kind":"bridge"},"addr_info":[{"local":"172.17.0.1"}]},
+ {"ifname":"office","linkinfo":{"info_kind":"wireguard"},"addr_info":[{"local":"10.5.0.2"}]}]
+JSON
+run localip | jq -e '[.physical[] | .name + " " + .address] == ["end0 10.0.0.2", "end0 10.0.0.3", "wlan0 192.168.0.2"]
+    and .wireguard == [{name: "office", address: "10.5.0.2"}]'
+echo '[{"ifname":"lo","addr_info":[]}]' > "$ADDRESSES"
+run localip | jq -e '. == {physical: [], wireguard: []}'
+
 mock wpctl 'echo "Volume: 0.29 [MUTED]"'
 mock pactl 'exit 0'
 mock rfkill 'echo "Soft blocked: yes"'

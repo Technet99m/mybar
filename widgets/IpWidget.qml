@@ -1,7 +1,5 @@
-// IpWidget.qml — Network IP pill.
-// Collapsed: network icon only.
-// Hover: expands to show LAN / WireGuard / WLAN addresses.
-// Unavailable addresses shown as 0.0.0.0 with faded opacity.
+// IpWidget.qml — IP address pill, in the accent color while WireGuard is active.
+// Hover: dropdown with the addresses of physical interfaces, then of WireGuard ones.
 
 import QtQuick
 
@@ -9,88 +7,71 @@ Item {
     id: root
     required property var theme
 
+    implicitWidth:  icon.implicitWidth + 24
     implicitHeight: parent.height
-    implicitWidth:  baseIcon.implicitWidth + 24 +
-                    (_hovered ? expandRow.implicitWidth : 0)
-    clip: true
 
-    Behavior on implicitWidth {
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
+    readonly property var  _physical:  SystemStatus.ip.value.physical ?? []
+    readonly property var  _wireguard: SystemStatus.ip.value.wireguard ?? []
+    readonly property bool _vpn:       _wireguard.length > 0
 
-    readonly property string _lan:  SystemStatus.ip.value.lan ?? "0.0.0.0"
-    readonly property string _wg:   SystemStatus.ip.value.wg ?? "0.0.0.0"
-    readonly property string _wlan: SystemStatus.ip.value.wlan ?? "0.0.0.0"
-    readonly property bool   _vpn:  SystemStatus.ip.value.vpn ?? false
-    property bool _hovered: false
-
-    // ── Background pill ───────────────────────────────────────────────────
+    // ── Pill ──────────────────────────────────────────────────────────────
     Rectangle {
         anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
         radius:       8
-        color:        _vpn ? theme.a(theme.accent, 0.14) : theme.a(theme.primary, 0.06)
-        border.color: _vpn ? theme.a(theme.accent, 0.35) : theme.a(theme.primary, 0.14)
+        color:        root._vpn ? theme.a(theme.accent, 0.14) : theme.a(theme.primary, 0.06)
+        border.color: root._vpn ? theme.a(theme.accent, 0.35) : theme.a(theme.primary, 0.14)
         border.width: 1
         Behavior on color        { ColorAnimation { duration: 300 } }
         Behavior on border.color { ColorAnimation { duration: 300 } }
     }
 
-    // ── Content ───────────────────────────────────────────────────────────
-    Row {
-        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-        spacing: 0
-
-        // Base icon — always visible
-        Text {
-            id: baseIcon
-            anchors.verticalCenter: parent.verticalCenter
-            text:           Icons.ipGlobe
-            font.family:    "FiraCode Nerd Font Mono"
-            font.pixelSize: Icons.ipSize
-            color:          _vpn ? theme.accent : theme.a(theme.primary, 0.75)
-            Behavior on color { ColorAnimation { duration: 300 } }
-        }
-
-        // Expanded IP list
-        Row {
-            id: expandRow
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
-            opacity: root._hovered ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-
-            IpEntry {
-                height:  root.height
-                address: root._lan
-                active:  root._lan  !== "0.0.0.0"
-                vpn:     root._vpn
-                theme:   root.theme
-            }
-
-            IpEntry {
-                height:  root.height
-                address: root._wg
-                active:  root._wg   !== "0.0.0.0"
-                vpn:     root._vpn
-                theme:   root.theme
-            }
-
-            IpEntry {
-                height:  root.height
-                address: root._wlan
-                active:  root._wlan !== "0.0.0.0"
-                vpn:     root._vpn
-                theme:   root.theme
-            }
-        }
+    Text {
+        id: icon
+        anchors.centerIn: parent
+        text:           Icons.ipGlobe
+        font.family:    "FiraCode Nerd Font Mono"
+        font.pixelSize: Icons.ipSize
+        color:          root._vpn ? theme.accent : theme.a(theme.primary, 0.75)
+        Behavior on color { ColorAnimation { duration: 300 } }
     }
 
-    // ── Hover ─────────────────────────────────────────────────────────────
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape:  Qt.PointingHandCursor
-        onEntered:    root._hovered = true
-        onExited:     root._hovered = false
+    // ── Dropdown ──────────────────────────────────────────────────────────
+    HoverHandler {
+        onHoveredChanged: hovered ? tip.show() : tip.hide()
+    }
+
+    TooltipContainer {
+        id: tip
+        theme:      root.theme
+        targetItem: root
+
+        Column {
+            width:   240
+            spacing: 6
+
+            IpSection {
+                width:   parent.width
+                theme:   root.theme
+                title:   "Interfaces"
+                entries: root._physical
+                color:   theme.a(theme.primary, 0.90)
+            }
+
+            Rectangle {
+                visible: root._vpn
+                width:   parent.width
+                height:  1
+                color:   theme.a(theme.primary, 0.14)
+            }
+
+            IpSection {
+                visible: root._vpn
+                width:   parent.width
+                theme:   root.theme
+                title:   "WireGuard"
+                entries: root._wireguard
+                color:   theme.accent
+            }
+        }
     }
 }
