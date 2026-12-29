@@ -51,6 +51,15 @@ run battery-status | jq -e '.present == false'
 echo 1 > "$tmp/power/BAT0/present"
 run battery-status | jq -e '.present and .capacity == 0'
 
+rm -r "$tmp/power/BAT0"
+mkdir "$tmp/power/AC" "$tmp/power/hidpp_battery_0" "$tmp/power/macsmc-battery"
+echo Mains > "$tmp/power/AC/type"
+echo Battery | tee "$tmp/power/hidpp_battery_0/type" > "$tmp/power/macsmc-battery/type"
+echo Device > "$tmp/power/hidpp_battery_0/scope"
+echo 3 > "$tmp/power/hidpp_battery_0/capacity"
+echo 79 > "$tmp/power/macsmc-battery/capacity"
+run battery-status | jq -e '.present and .capacity == 79'
+
 mock kitty 'echo "$*"'
 mock dnf 'echo "Kernel.x86_64 1.2-3 updates"; exit 100'
 run check-updates | jq -e '.packages == ["Kernel.x86_64"] and .text == "1"'
