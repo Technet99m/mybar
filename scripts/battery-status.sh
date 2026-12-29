@@ -4,7 +4,10 @@
 # Reads energy_now/energy_full/power_now from sysfs.
 
 bat_dir=""
-for supply in "${POWER_SUPPLY_DIR:-/sys/class/power_supply}"/BAT*; do
+# Laptops name it BAT0, Macs macsmc-battery. Batteries of mice and keyboards have Device scope.
+for supply in "${POWER_SUPPLY_DIR:-/sys/class/power_supply}"/*; do
+    [[ ! -r $supply/type || $(<"$supply/type") == Battery ]] || continue
+    [[ ! -r $supply/scope || $(<"$supply/scope") != Device ]] || continue
     [[ -r $supply/capacity ]] || continue
     [[ ! -r $supply/present || $(<"$supply/present") == 1 ]] || continue
     bat_dir=$supply
