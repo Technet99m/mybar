@@ -2,7 +2,11 @@
 # Set up the rice on a fresh Arch machine:
 #   1. install dependencies (pacman, only what's missing)
 #   2. clone mybar, quick-nm, quick-launch and theme-switch side by side
-#   3. wire them together (~/.config/tc99m) and apply a theme
+#   3. wire them together (~/.config/tc99m), apply a theme and start mybar and the
+#      quick-launch service
+#
+# Safe to re-run: each step only does what is still missing. Existing checkouts are
+# not updated, and a running bar and its theme are left alone.
 #
 # Usage:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/Technet99m/mybar/master/bootstrap.sh)
@@ -97,7 +101,8 @@ fi
 # -------------------------------------------------------
 mkdir -p "$RICE_DIR"
 for repo in "${REPOS[@]}"; do
-    if [ -d "$RICE_DIR/$repo/.git" ]; then
+    # .git is a file in worktrees
+    if [ -e "$RICE_DIR/$repo/.git" ]; then
         say "$repo already present in $RICE_DIR"
     else
         say "Cloning $repo"
@@ -110,7 +115,10 @@ done
 # -------------------------------------------------------
 # mybar's network widget opens quick-nm through this link
 mkdir -p "$HOME/.config/tc99m"
-ln -sfn "$RICE_DIR/quick-nm/launch.sh" "$HOME/.config/tc99m/quick-nm.sh"
+nm_link="$HOME/.config/tc99m/quick-nm.sh"
+if [ "$(readlink "$nm_link" || true)" != "$RICE_DIR/quick-nm/launch.sh" ]; then
+    ln -sfn "$RICE_DIR/quick-nm/launch.sh" "$nm_link"
+fi
 
 # Themes whose wallpaper is missing still apply, just without a wallpaper
 for theme in "$RICE_DIR"/theme-switch/themes/*.sh; do
@@ -122,11 +130,15 @@ done
 
 # Apply the saved theme (or the default one) — this also starts mybar
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    say "Applying theme and starting mybar"
-    "$RICE_DIR/theme-switch/apply.sh"
-    say "Starting quick-launch"
-    # Exits with an error when it is already running
-    "$RICE_DIR/quick-launch/launch.sh" start >/dev/null 2>&1 || true
+    saved_theme=$(cat "$HOME/.config/tc99m/current-theme" 2>/dev/null || true)
+    if [ -f "$saved_theme" ] && pgrep -f "quickshell.*mybar" >/dev/null; then
+        say "Theme already applied and mybar running"
+    else
+        say "Applying theme and starting mybar"
+        "$RICE_DIR/theme-switch/apply.sh"
+    fi
+    say "Making sure the quick-launch service is running"
+    "$RICE_DIR/quick-launch/launch.sh" start || warn "quick-launch did not start"
 else
     say "Not inside Hyprland — the theme will be applied on next login"
 fi
