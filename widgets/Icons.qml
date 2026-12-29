@@ -27,10 +27,6 @@ Item {
     readonly property string networkDisconnected: "\uf127"   // chain-broken
     readonly property int    networkSize:         22
 
-    // ── IP ────────────────────────────────────────────────────────────────────
-    readonly property string ipGlobe: "\uf0ac"
-    readonly property int    ipSize:  22
-
     // ── Volume ────────────────────────────────────────────────────────────────
     readonly property string volOff:  "\uf026"
     readonly property string volLow:  "\uf027"

@@ -1,4 +1,4 @@
-// IpSection.qml — Titled list of interface names and addresses in IpWidget's dropdown.
+// IpSection.qml — Titled list of interface names and addresses in NetworkWidget's dropdown.
 
 import QtQuick
 

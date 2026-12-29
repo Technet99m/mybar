@@ -89,11 +89,6 @@ PanelWindow {
                 theme:  root.theme
             }
 
-            IpWidget {
-                height: root.height
-                theme:  root.theme
-            }
-
             BatteryWidget {
                 height: root.height
                 theme:  root.theme
