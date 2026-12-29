@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Exercise the real scripts with a restricted PATH, including a fake terminal.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -r "$tmp"' EXIT
+mkdir "$tmp/bin" "$tmp/power"
+for tool in bash awk grep jq cat; do
+    ln -s "$(command -v "$tool")" "$tmp/bin/$tool"
+done
+
+mock() {
+    printf '#!/bin/bash\n%s\n' "$2" > "$tmp/bin/$1"
+    chmod +x "$tmp/bin/$1"
+}
+
+run() {
+    PATH="$tmp/bin" POWER_SUPPLY_DIR="$tmp/power" PACMAN_DB_PATH="$tmp" TMPDIR="$tmp" \
+        bash "scripts/$1.sh" "${@:2}" 2>"$tmp/errors"
+    if [[ -s $tmp/errors ]]; then
+        cat "$tmp/errors" >&2
+        return 1
+    fi
+}
+
+mock nmcli 'case "$*" in
+    *TYPE,STATE,DEVICE*) printf "%s\n" "$DEVICES" ;;
+    *ACTIVE,SIGNAL,SSID*) printf "no:12:ignored\nyes:89:%s\n" "$SSID" ;;
+esac'
+export SSID='Home:5G "guest" \ test:'
+export DEVICES=$'wifi:connected:wlan0\nwireguard:connected (externally):wg0'
+run network-status | jq -e --arg ssid "$SSID" '.ssid == $ssid and .signal == 89 and .vpn'
+DEVICES='ethernet:connected:eth0' run network-status | jq -e '.iface == "eth0" and (.vpn | not)'
+DEVICES='' run network-status | jq -e '.type == "disconnected"'
+
+mock wpctl 'echo "Volume: 0.29 [MUTED]"'
+mock pactl 'exit 0'
+mock rfkill 'echo "Soft blocked: yes"'
+run sound-status | jq -e '.volume == 29 and .muted and .mic_muted'
+run bluetooth-status | jq -e '.status == "off" and (.active | not)'
+mock rfkill 'echo "Soft blocked: no"'
+run bluetooth-status | jq -e '.status == "on"'
+mock pactl 'echo bluez_output.device'
+run bluetooth-status | jq -e '.status == "connected" and .active'
+
+run battery-status | jq -e '.present == false'
+mkdir "$tmp/power/BAT0"
+echo 0 > "$tmp/power/BAT0/capacity"
+echo 0 > "$tmp/power/BAT0/present"
+run battery-status | jq -e '.present == false'
+echo 1 > "$tmp/power/BAT0/present"
+run battery-status | jq -e '.present and .capacity == 0'
+
+mock kitty 'echo "$*"'
+mock dnf 'echo "Kernel.x86_64 1.2-3 updates"; exit 100'
+run check-updates | jq -e '.packages == ["Kernel.x86_64"] and .text == "1"'
+[[ $(run check-updates --install) == "-- sudo dnf upgrade" ]]
+mock pacman 'exit 0'
+mock checkupdates 'exit 2'
+run check-updates | jq -e '.packages == [] and .text == ""'
+[[ $(run check-updates --install) == "-- sudo pacman -Syu" ]]
+mock checkupdates 'echo "linux 1 -> 2"'
+for helper in paru yay; do
+    mock "$helper" 'echo "aur-pkg 2 -> 3"'
+    run check-updates | jq -e '.packages == ["linux","aur-pkg"] and .text == "2"'
+    [[ $(run check-updates --install) == "-- $helper" ]]
+done
+echo "Status checks passed"

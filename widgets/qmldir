@@ -1,5 +1,6 @@
 module widgets
 singleton Icons 1.0 Icons.qml
+singleton SystemStatus 1.0 SystemStatus.qml
 Clock 1.0 Clock.qml
 TooltipContainer 1.0 TooltipContainer.qml
 IpWidget 1.0 IpWidget.qml

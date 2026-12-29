@@ -4,7 +4,6 @@
 // Unavailable addresses shown as 0.0.0.0 with faded opacity.
 
 import QtQuick
-import Quickshell.Io
 
 Item {
     id: root
@@ -19,45 +18,11 @@ Item {
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
-    property string _lan:     "0.0.0.0"
-    property string _wg:      "0.0.0.0"
-    property string _wlan:    "0.0.0.0"
-    property bool   _vpn:     false
-    property bool   _hovered: false
-
-    // ── Polling ───────────────────────────────────────────────────────────
-    Process {
-        id: proc
-        property string _buf: ""
-        command: ["bash", Qt.resolvedUrl("../scripts/localip.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) { proc._buf += data }
-        }
-        onRunningChanged: {
-            if (running) { _buf = ""; return }
-            if (_buf === "") return
-            try {
-                const j   = JSON.parse(_buf.trim())
-                root._lan  = j.lan  ?? "0.0.0.0"
-                root._wg   = j.wg   ?? "0.0.0.0"
-                root._wlan = j.wlan ?? "0.0.0.0"
-                root._vpn  = j.vpn  ?? false
-            } catch(e) {
-                root._lan  = "0.0.0.0"
-                root._wg   = "0.0.0.0"
-                root._wlan = "0.0.0.0"
-                root._vpn  = false
-            }
-            _buf = ""
-        }
-    }
-
-    Timer {
-        interval: 5000; running: true; repeat: true
-        onTriggered: if (!proc.running) proc.running = true
-    }
-
-    Component.onCompleted: proc.running = true
+    readonly property string _lan:  SystemStatus.ip.value.lan ?? "0.0.0.0"
+    readonly property string _wg:   SystemStatus.ip.value.wg ?? "0.0.0.0"
+    readonly property string _wlan: SystemStatus.ip.value.wlan ?? "0.0.0.0"
+    readonly property bool   _vpn:  SystemStatus.ip.value.vpn ?? false
+    property bool _hovered: false
 
     // ── Background pill ───────────────────────────────────────────────────
     Rectangle {

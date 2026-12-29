@@ -1,7 +1,6 @@
 // MemoryWidget.qml — RAM usage pill + per-process breakdown tooltip on hover
 
 import QtQuick
-import Quickshell.Io
 
 Item {
     id: root
@@ -10,46 +9,18 @@ Item {
     implicitWidth:  label.implicitWidth + 24
     implicitHeight: parent.height
 
-    property string _value: "..."
-    property var    _procs: []
+    readonly property string _value: SystemStatus.memory.value.text ?? "..."
+    readonly property var    _procs: SystemStatus.processes.value
 
     readonly property real _maxPct: _procs.length > 0 ? Math.max(..._procs.map(p => p.pct)) : 1
-
-    // ── Main usage (display text) ─────────────────────────────────────────────
-    Process {
-        id: proc
-        command: ["bash", Qt.resolvedUrl("../scripts/memory.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) {
-                try { _value = JSON.parse(data.trim()).text ?? "..." } catch(e) { _value = "..." }
-            }
-        }
-    }
-
-    Timer {
-        interval: 2000; running: true; repeat: true
-        onTriggered: proc.running = true
-    }
-
-    Component.onCompleted: { proc.running = true; procTop.running = true }
-
-    // ── Top-processes (tooltip data) ──────────────────────────────────────────
-    Process {
-        id: procTop
-        command: ["bash", Qt.resolvedUrl("../scripts/memory-top.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) {
-                try { _procs = JSON.parse(data.trim()) } catch(e) { _procs = [] }
-            }
-        }
-    }
 
     // Refresh every 3 s while tooltip is visible
     Timer {
         interval: 3000
         running:  memTip.visible
         repeat:   true
-        onTriggered: procTop.running = true
+        triggeredOnStart: true
+        onTriggered: SystemStatus.processes.refresh()
     }
 
     // ── Pill ─────────────────────────────────────────────────────────────────
@@ -75,7 +46,6 @@ Item {
     HoverHandler {
         onHoveredChanged: {
             if (hovered) {
-                procTop.running = true   // fetch immediately on open
                 memTip.show()
             } else {
                 memTip.hide()

@@ -1,22 +1,24 @@
 // UpdatesWidget.qml — Pending system update count
-// Hidden when there are 0 updates (script outputs nothing in that case).
+// Hidden when there are 0 updates.
 // Click opens the installer in a kitty terminal.
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import Quickshell
-import Quickshell.Io
+import QtQuick.Controls.Basic
 
 Item {
     id: root
     required property var theme
 
     visible:        _count !== ""
+    onVisibleChanged: if (!visible) tip.visible = false
     implicitWidth:  visible ? content.implicitWidth + 24 : 0
     implicitHeight: parent.height
 
-    property string _count: ""
-    property string _class: "green"
-    property var    _packages: []
+    readonly property string _count: SystemStatus.updates.value.text ?? ""
+    readonly property string _class: SystemStatus.updates.value.class ?? "green"
+    readonly property var    _packages: SystemStatus.updates.value.packages ?? []
 
     readonly property bool _alert: _class === "red" || _class === "yellow"
 
@@ -26,48 +28,6 @@ Item {
         _alert ? theme.a(theme.accent, 0.40) : theme.a(theme.primary, 0.14)
     readonly property color _textColor:
         _alert ? theme.accent : theme.a(theme.primary, 0.90)
-
-    function refresh() {
-        _count = ""
-        proc.running = true
-    }
-
-    Process {
-        id: proc
-        property string _buf: ""
-        command: ["bash", Qt.resolvedUrl("../scripts/check-updates.sh").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: function(data) { proc._buf += data }
-        }
-        onRunningChanged: {
-            if (!running && _buf !== "") {
-                try {
-                    const j = JSON.parse(_buf.trim())
-                    _count    = j.text     ?? ""
-                    _class    = j.class    ?? "green"
-                    _packages = j.packages ?? []
-                } catch(e) {}
-                _buf = ""
-            }
-        }
-    }
-
-    Process {
-        id: installer
-        // yay → paru → plain pacman, whichever is installed
-        command: ["bash", "-c",
-            "h=$(command -v yay || command -v paru) || h='sudo pacman -Syu'; exec kitty -- $h"]
-        onRunningChanged: if (!running) refresh()
-    }
-
-    Timer {
-        interval: 1800000
-        running:  true
-        repeat:   true
-        onTriggered: refresh()
-    }
-
-    Component.onCompleted: refresh()
 
     Rectangle {
         anchors { fill: parent; topMargin: 4; bottomMargin: 4 }
@@ -114,23 +74,30 @@ Item {
         hoverEnabled:    true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: function(mouse) {
-            if (mouse.button === Qt.RightButton) root.refresh()
-            else installer.running = true
+            if (mouse.button === Qt.RightButton) SystemStatus.updates.refresh()
+            else SystemStatus.installer.running = true
         }
         onEntered: tip.show()
         onExited:  tip.hide()
+        onWheel: function(wheel) {
+            const delta = wheel.pixelDelta.y || wheel.angleDelta.y / 120 * 3 * packages.rowHeight
+            const bottom = packages.originY + packages.contentHeight - packages.height
+            packages.contentY = Math.max(packages.originY, Math.min(bottom, packages.contentY - delta))
+        }
     }
 
     TooltipContainer {
         id:         tip
         theme:      root.theme
         targetItem: root
+        onVisibleChanged: if (!visible) packages.positionViewAtBeginning()
 
         Column {
             spacing: 2
 
             Text {
-                text:           _packages.length + " pending update" + (_packages.length === 1 ? "" : "s")
+                id: packageHeader
+                text:           packages.count + " pending update" + (packages.count === 1 ? "" : "s")
                 color:          root._textColor
                 font.family:    "Fira Sans"
                 font.pixelSize: 12
@@ -138,23 +105,39 @@ Item {
                 bottomPadding:  4
             }
 
-            Repeater {
-                model: Math.min(root._packages.length, 20)
-                Text {
-                    text:           root._packages[index]
-                    color:          root.theme.a(root.theme.primary, 0.85)
-                    font.family:    "FiraCode Nerd Font Mono"
-                    font.pixelSize: 12
-                }
+            FontMetrics {
+                id: metrics
+                font.family:    "FiraCode Nerd Font Mono"
+                font.pixelSize: 12
             }
 
-            Text {
-                visible:        root._packages.length > 20
-                text:           "… and " + (root._packages.length - 20) + " more"
-                color:          root.theme.a(root.theme.primary, 0.5)
-                font.family:    "Fira Sans"
-                font.pixelSize: 11
-                topPadding:     2
+            ListView {
+                id: packages
+                readonly property int rowHeight: Math.ceil(metrics.height) + 2
+                // Size for the widest name, including rows outside the viewport.
+                readonly property int nameWidth: Math.ceil(root._packages.reduce(
+                    (width, name) => Math.max(width, metrics.advanceWidth(name)), 0))
+
+                width:  Math.max(packageHeader.implicitWidth, nameWidth + (scrollBar.visible ? scrollBar.width + 6 : 0))
+                height: Math.min(count, 20) * rowHeight
+                model:  root._packages
+                clip:   true
+                boundsBehavior: Flickable.StopAtBounds
+
+                delegate: Text {
+                    required property string modelData
+                    height: packages.rowHeight
+                    text:   modelData
+                    font:   metrics.font
+                    color:  root.theme.a(root.theme.primary, 0.85)
+                }
+
+                ScrollBar.vertical: ScrollBar {
+                    id: scrollBar
+                    policy: packages.contentHeight > packages.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    palette.mid: root.theme.a(root.theme.primary, 0.55)
+                    palette.dark: root.theme.primary
+                }
             }
         }
     }

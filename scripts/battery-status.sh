@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# Output JSON: {"capacity":N,"status":"...","time":"Xh Ym"}
+# Output JSON: {"present":bool,"capacity":N,"status":"...","time":"Xh Ym"}
 # time is remaining (discharging) or until full (charging).
 # Reads energy_now/energy_full/power_now from sysfs.
 
-bat_dir=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)
+bat_dir=""
+for supply in "${POWER_SUPPLY_DIR:-/sys/class/power_supply}"/BAT*; do
+    [[ -r $supply/capacity ]] || continue
+    [[ ! -r $supply/present || $(<"$supply/present") == 1 ]] || continue
+    bat_dir=$supply
+    break
+done
 
-if [ -z "$bat_dir" ]; then
-    echo '{"capacity":0,"status":"Unknown","time":""}'
+if [[ -z $bat_dir ]]; then
+    echo '{"present":false}'
     exit 0
 fi
 
@@ -39,5 +45,5 @@ if [ "$power_now" -gt 0 ]; then
     fi
 fi
 
-printf '{"capacity":%d,"status":"%s","time":"%s"}' \
+printf '{"present":true,"capacity":%d,"status":"%s","time":"%s"}' \
     "$capacity" "$status" "$time_str"

@@ -1,5 +1,5 @@
 // Bar.qml
-// Bottom panel bar — one instance is created per screen via Variants in shell.qml.
+// Top panel bar — one instance is created per screen via Variants in shell.qml.
 
 import Quickshell
 import QtQuick
@@ -11,6 +11,7 @@ PanelWindow {
 
     // Provided by Variants in shell.qml — the screen this bar lives on
     required property var modelData
+    required property Theme theme
     screen: modelData
 
     anchors {
@@ -23,9 +24,6 @@ PanelWindow {
 
     // Bar background uses the theme's on_primary (typically dark)
     color: theme.surface
-
-    // ── Theme ───────────────────────────────────────────────────────────────
-    Theme { id: theme }
 
     // ── Layout ──────────────────────────────────────────────────────────────
     // Three sections: left, center, right.
@@ -48,7 +46,7 @@ PanelWindow {
             Workspaces {
                 height: root.height
                 screen: root.modelData
-                theme:  theme
+                theme:  root.theme
             }
         }
 
@@ -59,17 +57,17 @@ PanelWindow {
 
             Clock {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             IpWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             MemoryWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
         }
 
@@ -83,27 +81,27 @@ PanelWindow {
 
             UpdatesWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             SoundWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             NetworkWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             BatteryWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
 
             PowerWidget {
                 height: root.height
-                theme:  theme
+                theme:  root.theme
             }
         }
     }
