@@ -39,7 +39,7 @@ A minimal but opinionated Wayland status bar built with [Quickshell](https://qui
 bash <(curl -fsSL https://raw.githubusercontent.com/Technet99m/mybar/master/bootstrap.sh)
 ```
 
-`bootstrap.sh` installs the missing dependencies (pacman, plus AUR ones via yay/paru if available), clones mybar, [quick-nm](https://github.com/technet99m/quick-nm) and [theme-switch](https://github.com/technet99m/theme-switch) side by side into `~/dev/rice` (override with `RICE_DIR`), links quick-nm into `~/.config/tc99m/`, applies a theme and prints the Hyprland lines to add if your config doesn't start the rice yet. It is safe to re-run; run `./bootstrap.sh` from an existing checkout to set up its siblings. Use `RICE_GIT=git@github.com:Technet99m` to clone over SSH and `NO_DEPS=1` to skip package installation.
+`bootstrap.sh` installs the missing dependencies (pacman, plus AUR ones via yay/paru if available), clones mybar, [quick-nm](https://github.com/technet99m/quick-nm), [quick-launch](https://github.com/technet99m/quick-launch) and [theme-switch](https://github.com/technet99m/theme-switch) side by side into `~/dev/rice` (override with `RICE_DIR`), links quick-nm into `~/.config/tc99m/`, applies a theme and prints the Hyprland lines to add if your config doesn't start the rice yet. It is safe to re-run; run `./bootstrap.sh` from an existing checkout to set up its siblings. Use `RICE_GIT=git@github.com:Technet99m` to clone over SSH and `NO_DEPS=1` to skip package installation.
 
 ## Installation
 
@@ -103,7 +103,7 @@ mybar/
 ├── Bar.qml                — PanelWindow (top-anchored, 36 px); wires up all widgets
 ├── Theme.qml              — Live color loader; watches ~/.config/tc99m/current-theme
 ├── launch.sh              — Helper: kills old instance and relaunches
-├── bootstrap.sh           — Fresh-machine setup for mybar + quick-nm + theme-switch
+├── bootstrap.sh           — Fresh-machine setup for mybar and its sibling repos
 ├── widgets/
 │   ├── qmldir             — QML module registry (add new widgets here)
 │   ├── Icons.qml          — Nerd Font codepoint constants
@@ -134,3 +134,4 @@ mybar/
 
 - [theme-switch](https://github.com/technet99m/theme-switch) — Quickshell-based fullscreen theme picker that drives mybar's live color reloading
 - [quick-nm](https://github.com/technet99m/quick-nm) — Quickshell NetworkManager frontend
+- [quick-launch](https://github.com/technet99m/quick-launch) — Quickshell app launcher with a built-in calculator

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set up the rice on a fresh Arch machine:
 #   1. install dependencies (pacman, only what's missing)
-#   2. clone mybar, quick-nm and theme-switch side by side
+#   2. clone mybar, quick-nm, quick-launch and theme-switch side by side
 #   3. wire them together (~/.config/tc99m) and apply a theme
 #
 # Usage:
@@ -17,7 +17,7 @@
 
 set -euo pipefail
 
-REPOS=(mybar quick-nm theme-switch)
+REPOS=(mybar quick-nm quick-launch theme-switch)
 GIT_BASE="${RICE_GIT:-https://github.com/Technet99m}"
 
 # "dependency" or "dependency:package-to-install" (for virtual provides)
@@ -31,6 +31,8 @@ DEPS=(
     util-linux iproute2 pacman-contrib
     # mybar click actions
     hyprlock pavucontrol blueman nm-connection-editor kitty
+    # quick-launch
+    gawk wl-clipboard
     # theme-switch
     awww imagemagick swaync
     # fonts
@@ -122,6 +124,9 @@ done
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     say "Applying theme and starting mybar"
     "$RICE_DIR/theme-switch/apply.sh"
+    say "Starting quick-launch"
+    # Exits with an error when it is already running
+    "$RICE_DIR/quick-launch/launch.sh" start >/dev/null 2>&1 || true
 else
     say "Not inside Hyprland — the theme will be applied on next login"
 fi
@@ -151,6 +156,36 @@ exec-once = $RICE_DIR/theme-switch/apply.sh  # applies theme, starts mybar
 bind = SUPER, N, exec, $RICE_DIR/quick-nm/launch.sh
 bind = SUPER SHIFT, B, exec, $RICE_DIR/mybar/reload.sh
 bind = SUPER CTRL, T, exec, qs -p $RICE_DIR/theme-switch
+
+EOF
+    fi
+fi
+
+# Separate from the check above: older setups have the rice but not quick-launch
+if grep -rqs "quick-launch/launch.sh" "$HOME/.config/hypr"; then
+    say "Hyprland config already starts quick-launch"
+else
+    say "Add this to your Hyprland config to use quick-launch:"
+    if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then
+        cat <<EOF
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("$RICE_DIR/quick-launch/launch.sh start")
+end)
+hl.bind("SUPER + Space", hl.dsp.global("quick-launch:toggle"))
+hl.layer_rule({
+    name = "quick-launch-blur",
+    match = { namespace = "quick-launch" },
+    blur = true,
+    ignore_alpha = 0.1,
+})
+
+EOF
+    else
+        cat <<EOF
+
+exec-once = $RICE_DIR/quick-launch/launch.sh start
+bind = SUPER, Space, global, quick-launch:toggle
 
 EOF
     fi
