@@ -3,4 +3,4 @@
 # so the old address keeps working.
 set -euo pipefail
 script=$(curl -fsSL https://raw.githubusercontent.com/Technet99m/rice/main/bootstrap.sh)
-exec bash -c "$script" bootstrap.sh
+exec bash <(printf "%s\n" "$script")
