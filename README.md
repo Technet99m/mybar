@@ -1,5 +1,7 @@
 # mybar
 
+> **This repository has moved.** mybar now lives in [Technet99m/rice](https://github.com/Technet99m/rice/tree/main/mybar), together with the rest of the desktop. This one is archived and gets no updates.
+
 A minimal but opinionated Wayland status bar built with [Quickshell](https://quickshell.outfoxxed.me/) (QML). Designed as a Waybar replacement for Hyprland, with live theme switching driven by [theme-switch](https://github.com/technet99m/theme-switch).
 
 ## Features
@@ -102,7 +104,6 @@ The updates command lives in `scripts/check-updates.sh`. Other click actions liv
 
 Run `bash tests/status.sh` to check network, audio, battery and update handling with mock devices and package managers. The tests use a fake terminal and do not install packages.
 
-Run `bash tests/bootstrap.sh` to check that `bootstrap.sh` sets up an empty home directory and that a second run changes nothing. It uses local repositories and fake package managers.
 
 ## File structure
 
