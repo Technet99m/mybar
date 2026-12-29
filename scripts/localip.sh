@@ -1,32 +1,21 @@
 #!/usr/bin/env bash
-# Output JSON with primary IP + individual lan/wg/wlan addresses.
-# Missing interfaces output "0.0.0.0".
+# Output JSON: {"physical":[{"name":"...","address":"10.0.0.2/24","routes":[]}],"wireguard":[...]}
+# Lists every IPv4 address with its prefix length. Interfaces are classified by what the
+# kernel reports, not by name: hardware sits on a bus (PCI, USB). Bridges, containers and
+# VMs are left out. The last address of a WireGuard interface carries the networks routed
+# through it, from all tables because wg-quick puts a default route in its own.
 
-get_ip() {
-    local pattern="$1"
-    ip -4 addr show 2>/dev/null \
-        | awk -v pat="$pattern" '
-            /^[0-9]+:/ { split($2, a, ":"); iface = a[1] }
-            /inet /    { if (iface ~ pat) { split($2, b, "/"); print b[1]; exit } }
-        '
-}
-
-lan=$(get_ip  '^(eth|enp|eno|ens)')
-wg=$(get_ip   '^(wg|wgcf|tun)')
-wlan=$(get_ip '^(wlan|wlp)')
-
-lan="${lan:-0.0.0.0}"
-wg="${wg:-0.0.0.0}"
-wlan="${wlan:-0.0.0.0}"
-
-# Primary: first non-zero in order LAN > WLAN > WG
-primary="$lan"
-[ "$primary" = "0.0.0.0" ] && primary="$wlan"
-[ "$primary" = "0.0.0.0" ] && primary="$wg"
-[ "$primary" = "0.0.0.0" ] && primary="No IP"
-
-vpn=false
-[ "$wg" != "0.0.0.0" ] && vpn=true
-
-printf '{"primary":"%s","lan":"%s","wg":"%s","wlan":"%s","vpn":%s}' \
-    "$primary" "$lan" "$wg" "$wlan" "$vpn"
+{
+    ip -j -d -4 addr show
+    ip -j -4 route show table all
+} 2>/dev/null | jq -sc '
+    (.[1] // []) as $routes
+    | def cidr: if . == "default" then "0.0.0.0/0" elif contains("/") then . else . + "/32" end;
+    def routes($name): [$routes[] | select(.dev == $name and (.type // "unicast") == "unicast") | .dst | cidr] | unique;
+    def entries: map(.ifname as $name | .addr_info // []
+        | map({name: $name, address: "\(.local)/\(.prefixlen)", routes: []}));
+    (.[0] // []) | {
+        physical:  (map(select(.parentbus)) | entries | add // []),
+        wireguard: (map(select(.linkinfo.info_kind? == "wireguard")) | entries
+            | map(select(length > 0) | .[-1].routes = routes(.[-1].name)) | add // [])
+    }'

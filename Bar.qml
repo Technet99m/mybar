@@ -60,11 +60,6 @@ PanelWindow {
                 theme:  root.theme
             }
 
-            IpWidget {
-                height: root.height
-                theme:  root.theme
-            }
-
             MemoryWidget {
                 height: root.height
                 theme:  root.theme
